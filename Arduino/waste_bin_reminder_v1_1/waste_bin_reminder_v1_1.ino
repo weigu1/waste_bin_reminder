@@ -92,7 +92,8 @@ void setup() {
   Tb.init_ntp_time();
   Tb.init_wifi_sta(WIFI_SSID, WIFI_PASSWORD, NET_MDNSNAME, NET_HOSTNAME);  
   delay(1000);
-  //WiFi.setTxPower(WIFI_POWER_8_5dBm);
+  WiFi.setTxPower(WIFI_POWER_19_5dBm); // less crashes?
+  Tb.log("TX power: " + String(WiFi.getTxPower()) + "\n");
   #ifdef OTA
     Tb.init_ota(OTA_NAME, OTA_PASS_HASH);
   #endif // ifdef OTA    
@@ -114,6 +115,7 @@ void loop() {
     delay(1000);
   }
   if (Tb.non_blocking_delay(PUBLISH_TIME)) { // PUBLISH_TIME in config.h    
+    Tb.log("Signal strength is " + String(WiFi.RSSI()) + " dBm\n");    
     which_bin = get_bin_from_json(json);
     Tb.log("Which bin to use: " + String(which_bin) + '\n');
     set_wastebin_color(which_bin);
@@ -173,8 +175,14 @@ void get_json_data() {
   while (json=="nothing") {
     json = get_json_from_server();
     Tb.log_ln(json);
-    pixels.setPixelColor(0, pixels.Color(255, 0, 0)); //RED
+    pixels.setPixelColor(0, pixels.Color(255, 0, 0)); // Alert RED    
     pixels.show();
+    delay(2000);
+    if (WiFi.status() != WL_CONNECTED) {   // if WiFi disconnected, reconnect
+      Tb.init_wifi_sta(WIFI_SSID, WIFI_PASSWORD, NET_MDNSNAME, NET_HOSTNAME);
+      pixels.setPixelColor(0, pixels.Color(255, 0, 255)); // YELLOW no WiFi    
+      pixels.show();
+    }
     delay(2000);
   }  
   pixels.setPixelColor(0, pixels.Color(0, 0, 0)); // clear
